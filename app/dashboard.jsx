@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { date, decimal, percent, periods, rub, tickDate } from './ledger';
+import { date, percent, periods, RUB_FRACTION_DIGITS, rub, tickDate } from './ledger';
 import { OperationList } from './operations';
 import { useApi } from './use-api';
 import { Icon, LoadError, Message } from './ui';
@@ -96,7 +96,7 @@ function PriceChart({ data }) {
       {first && <div className="price-axis" aria-hidden="true">
         {[1, 2 / 3, 1 / 3, 0].map((fraction) => {
           const value = bottom + (top - bottom) * fraction;
-          const maxDigits = Math.max(2, Math.min(24, 1 - Math.floor(Math.log10(top - bottom))));
+          const maxDigits = Math.max(2, Math.min(RUB_FRACTION_DIGITS, 1 - Math.floor(Math.log10(top - bottom))));
           return <span key={fraction}>{Intl.NumberFormat('ru-RU', { maximumFractionDigits: maxDigits }).format(value)}</span>;
         })}
       </div>}
@@ -130,7 +130,7 @@ function PriceChart({ data }) {
               <span className="chart-point" style={{ left: `${x(selected.index)}%`, top: `${y(selected.value)}%` }} />
             </>}
             <output className={`chart-tooltip${selected ? '' : ' sr-only'}`} aria-live="polite">
-              {selected && <>{decimal(points[selected.index].price_rub, 2)} ₽ <small>{date(points[selected.index].starts_at)}</small></>}
+              {selected && <>{rub(points[selected.index].price_rub)} <small>{date(points[selected.index].starts_at)}</small></>}
             </output>
           </>}
         </div>

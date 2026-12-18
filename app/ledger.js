@@ -22,15 +22,21 @@ export async function api(path, signal) {
 }
 
 // Format monetary strings without rounding them through binary floating point.
-export function decimal(value, minimumDigits = 0) {
+function decimal(value) {
   if (value == null) return '—';
   const [whole, fraction = ''] = String(value).split('.');
-  const digits = fraction.replace(/0+$/, '').padEnd(minimumDigits, '0');
+  const digits = fraction.replace(/0+$/, '');
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
   return digits ? `${grouped},${digits}` : grouped;
 }
 
-export const rub = (value) => value == null ? '—' : `${decimal(value, 2)} ₽`;
+export const RUB_FRACTION_DIGITS = 5;
+const rubles = new Intl.NumberFormat('ru-RU', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: RUB_FRACTION_DIGITS,
+});
+
+export const rub = (value) => value == null ? '—' : `${rubles.format(value)} ₽`;
 export const kir = (value) => value == null ? '—' : `${decimal(value)} KIR`;
 export const percent = (value) => value == null ? '—' : `${decimal(value)} %`;
 

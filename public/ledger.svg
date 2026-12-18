@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="482" height="320" viewBox="0 0 482 320" fill="none">
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M 24 0 H 0 V 24" stroke="#8c7cdd" stroke-opacity=".23"/></pattern>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 5 0" stroke="#5341b6" stroke-opacity=".32"/></pattern>
+  </defs>
+  <rect x="1" y="1" width="480" height="318" fill="url(#grid)"/>
+  <g stroke="#7160d2" stroke-opacity=".58" stroke-width="1">
+    <path d="M21 34h44m-22-8v16m386 244h32m-16-8v16M21 286h44m-22-8v16M429 34h32m-16-8v16"/>
+    <path d="M233 22v276M96 160h274" stroke-dasharray="2 5"/>
+    <circle cx="233" cy="160" r="125"/><circle cx="233" cy="160" r="115" stroke-dasharray="1 5"/>
+    <path d="M122 88h-22l-28 28H45m299 113h28l27-26h31"/>
+    <circle cx="43" cy="116" r="3"/><circle cx="432" cy="203" r="3"/>
+  </g>
+  <circle cx="233" cy="165" r="96" fill="#d6ccff" stroke="#6955d1"/>
+  <circle cx="233" cy="165" r="96" fill="url(#hatch)"/>
+  <circle cx="233" cy="155" r="96" fill="#e7dfff" stroke="#6955d1"/>
+  <circle cx="233" cy="155" r="82" stroke="#8e7bdf"/>
+  <circle cx="233" cy="155" r="74" stroke="#9c89e7" stroke-dasharray="1 4"/>
+  <circle cx="233" cy="155" r="60" stroke="#8e7bdf"/>
+  <path d="M207 121h13v70h-13zm15 35 31-35h17l-32 35 32 35h-17z" fill="#5140ce"/>
+  <circle cx="259" cy="156" r="5" fill="#5140ce"/>
+  <path d="M230 85h6m-3-3v6m-3 139h6m-3-3v6m-70-78h6m-3-3v6m131-3h6m-3-3v6" stroke="#6955d1"/>
+  <g font-family="monospace" font-size="10" fill="#6855bc">
+    <text x="73" y="29">KIR / RUB</text>
+    <text x="371" y="278">FIG. 01</text>
+    <text x="73" y="279">01 · KIR</text>
+    <text text-anchor="middle" x="233" y="211" letter-spacing="2.4">KIRILIK</text>
+  </g>
+</svg>

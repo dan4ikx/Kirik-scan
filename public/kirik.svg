@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 290" fill="none">
+  <defs>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#caff38"/><stop offset=".08" stop-color="#4e7500"/><stop offset=".24" stop-color="#dfff67"/><stop offset=".39" stop-color="#92d500"/><stop offset=".58" stop-color="#354e03"/><stop offset=".85" stop-color="#9bda00"/><stop offset="1" stop-color="#375303"/>
+    </linearGradient>
+    <linearGradient id="face" x1=".24" x2=".7" y2="1">
+      <stop stop-color="#f3ffa8"/><stop offset=".28" stop-color="#cbff39"/><stop offset=".67" stop-color="#9ee600"/><stop offset="1" stop-color="#d8ff4e"/>
+    </linearGradient>
+    <linearGradient id="bevel" x1=".12" x2=".8" y2=".95">
+      <stop stop-color="#fcffbf"/><stop offset=".34" stop-color="#8cc400"/><stop offset=".64" stop-color="#faffbf"/><stop offset="1" stop-color="#70ac00"/>
+    </linearGradient>
+    <radialGradient id="fade"><stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+    <mask id="soft"><ellipse cx="300" cy="145" rx="305" ry="160" fill="url(#fade)"/></mask>
+    <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#baff30" opacity=".55"/></pattern>
+    <pattern id="rib" width="25" height="5" patternUnits="userSpaceOnUse"><path d="M0 0h25" stroke="#1e3100" stroke-width="2"/><path d="M0 1h25" stroke="#edffa2" stroke-opacity=".5"/></pattern>
+    <path id="side" d="M0-109h-22a89 109 0 0 0 0 218H0A89 109 0 0 1 0-109"/>
+    <path id="k" d="M-49-55h30v45l40-45h39L9 0l51 55H21l-40-45v45h-30Z"/>
+    <path id="star" d="M0-18Q1-1 15 0Q1 1 0 18Q-1 1-15 0Q-1-1 0-18" fill="#e3ff99"/>
+  </defs>
+  <g mask="url(#soft)">
+    <path fill="url(#dots)" d="M0 0h600v290H0z"/>
+    <g stroke="#acff15" transform="rotate(-18 300 145)">
+      <ellipse cx="300" cy="145" rx="304" ry="64" opacity=".65"/>
+      <ellipse cx="300" cy="145" rx="295" ry="78" opacity=".24"/>
+    </g>
+  </g>
+  <g transform="translate(329 140) rotate(24)">
+    <use href="#side" fill="url(#edge)" stroke="#caff53"/>
+    <use href="#side" fill="url(#rib)"/>
+    <g transform="scale(.82 1)">
+      <circle r="109" fill="url(#bevel)" stroke="#eaff90" stroke-width="2"/>
+      <circle r="100" fill="#76a905" stroke="#faffac" stroke-width="2"/>
+      <circle cy="2" r="98" fill="url(#face)"/>
+      <circle cy="2" r="91" stroke="#729e08" stroke-width="3" stroke-dasharray="1.5 5" opacity=".7"/>
+      <use href="#k" y="3" fill="#ecff87"/>
+      <use href="#k" fill="#111806" stroke="#648e00" stroke-width="2"/>
+      <path d="M-18-10 22-55h38L9 0M-49 55V-55h30" stroke="#364b00" stroke-width="3"/>
+    </g>
+  </g>
+  <use href="#star" x="165" y="88"/><use href="#star" x="467" y="194"/>
+  <use href="#star" transform="translate(398 47) scale(.65)"/>
+  <g fill="#bdff35"><circle cx="120" cy="230" r="4"/><circle cx="512" cy="65" r="5"/><circle cx="195" cy="221" r="2"/><circle cx="441" cy="103" r="2"/></g>
+</svg>

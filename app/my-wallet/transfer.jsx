@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { Scanner } from './qr';
 import { api, isAddress, kir, operationHref, percent, shorten } from '../ledger';
 import { walletApi } from './vault';
 
@@ -17,6 +18,11 @@ export default function Transfer({ session, persist, onBusy, onSent }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const { pending, address } = session.data;
+  const onRead = useCallback(value => {
+    setRecipient(value);
+    setError('');
+    setResult(null);
+  }, []);
 
   function updateBusy(value) {
     setBusy(value);
@@ -80,7 +86,7 @@ export default function Transfer({ session, persist, onBusy, onSent }) {
     finally { updateBusy(false); }
   }
 
-  return <section className="panel wallet-form">
+  return <section className="wallet-form">
     <h2>Отправить KIR</h2>
     {result && <div className="transfer-result" role="status">
       <strong>Перевод выполнен</strong>
@@ -102,7 +108,8 @@ export default function Transfer({ session, persist, onBusy, onSent }) {
         <button type="button" className="button" onClick={() => setReview(null)} disabled={busy}>Изменить</button>
       </div>
     </div> : <form onSubmit={prepare}>
-      <label className="field">Адрес получателя<input value={recipient} onChange={(event) => setRecipient(event.target.value)} inputMode="numeric" autoComplete="off" placeholder="128 цифр" required /></label>
+      <label className="field">Адрес получателя<textarea className="recipient" rows={recipient.length > 40 ? 6 : 2} value={recipient} onChange={(event) => setRecipient(event.target.value)} inputMode="numeric" autoComplete="off" placeholder="128 цифр" required /></label>
+      {!busy && <Scanner address={address} onRead={onRead} />}
       <label className="field">Сумма в KIR<input value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" autoComplete="off" placeholder="0,00" required /></label>
       <button className="primary" disabled={busy}>{busy ? 'Рассчитываем…' : 'Проверить сумму'}</button>
     </form>}

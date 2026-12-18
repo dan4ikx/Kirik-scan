@@ -7,6 +7,7 @@ import { OperationList } from '../operations';
 import { Copy, Icon, Message } from '../ui';
 import { newVault, normalizeSeed, openVault, readVault, removeVault, saveVault, seedHash, walletApi } from './vault';
 import Transfer from './transfer';
+import { Receive } from './qr';
 
 export default function Wallet() {
   const [ready, setReady] = useState(false);
@@ -209,15 +210,101 @@ function Secrets({ data }) {
   </div>;
 }
 
+const colors = ['#bcff36', '#ffa1cd', '#8cbbff', '#ffc36b', '#af98ff'];
+
+function Avatar({ data }) {
+  const bits = data.address.slice(-15);
+  return <svg className="avatar" viewBox="0 0 7 7" aria-hidden="true">
+    <rect width="7" height="7" fill={colors[data.color ?? 0]} />
+    {Array.from({ length: 25 }, (_, i) => {
+      const x = i % 5, y = Math.floor(i / 5);
+      const index = y * 3 + Math.min(x, 4 - x);
+      return (Number(bits[index]) + index * 7) % 10 >= 5 &&
+        <rect key={i} x={x + 1} y={y + 1} width="1" height="1" fill="#171717" />;
+    })}
+  </svg>;
+}
+
+function Sheet({ children, close, busy, title }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return <dialog ref={ref} aria-label={title} onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
+    <button className="icon-button dismiss" aria-label="Закрыть" disabled={busy} onClick={close}><Icon name="close" /></button>
+    {children}
+  </dialog>;
+}
+
+function Profile({ session, persist, forget, lock, busy, setBusy }) {
+  const { data, access } = session;
+  const [name, setName] = useState(data.name || 'Мой кошелёк');
+  const [color, setColor] = useState(data.color ?? 0);
+  const [task, setTask] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  function select(next) {
+    setTask(next === task ? '' : next);
+    setPassword('');
+    setError('');
+  }
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      if (task === 'edit') {
+        await persist({ ...data, name: name.trim(), color });
+        select('');
+      } else {
+        try { await openVault(access.version, password); }
+        catch { setError('Проверьте локальный пароль'); return; }
+        if (task === 'remove') await forget();
+        else select('secrets');
+      }
+    } catch (cause) { setError(cause.message); }
+    finally { setBusy(false); }
+  }
+  return <section className="wallet-form profile">
+    <h2>Профиль</h2>
+    <div className="identity">
+      <Avatar data={task === 'edit' ? { ...data, color } : data} />
+      <strong>{data.name || 'Мой кошелёк'}</strong>
+      <div><Link href={walletHref(data.address)}>{shorten(data.address, 9)}</Link> <Copy value={data.address} label="адрес" /></div>
+    </div>
+    <button className="setting" disabled={busy} onClick={() => select('edit')}><Icon name="person" />Имя и аватар<Icon name="arrow-right" /></button>
+    {task === 'edit' && <form onSubmit={submit}>
+      <label className="field">Имя на этом устройстве<input required maxLength={28} value={name} onChange={e => setName(e.target.value)} /></label>
+      <div className="colors">{colors.map((value, i) => <button type="button" key={value} style={{ background: value }} aria-label={`Цвет ${i + 1}`} aria-pressed={color === i} onClick={() => setColor(i)}>{i === color && <Icon name="check" />}</button>)}</div>
+      <button className="primary" disabled={busy || !name.trim()}>Сохранить</button>
+    </form>}
+    <button className="setting" disabled={busy} onClick={() => select(task === 'secrets' ? '' : 'verify')}><Icon name="eye" />{task === 'secrets' ? 'Скрыть данные' : 'Данные для восстановления'}<Icon name="arrow-right" /></button>
+    {task === 'secrets' && <Secrets data={data} />}
+    {task !== 'verify' && <>
+      <button className="setting" disabled={busy} onClick={lock}><Icon name="lock" />Заблокировать кошелёк</button>
+      <button className="setting danger" disabled={busy || Boolean(data.pending)} onClick={() => select('remove')}><Icon name="close" />Удалить с устройства</button>
+    </>}
+    {(task === 'verify' || task === 'remove') && <form onSubmit={submit}>
+      <p>{task === 'remove' ? 'Локальная копия будет удалена. Для восстановления понадобятся адрес и сид-фраза.' : 'Никому не сообщайте сид-фразу. Она даёт полный доступ к кошельку.'}</p>
+      <PasswordField existing value={password} onChange={setPassword} />
+      <button className="primary" disabled={busy}>{task === 'remove' ? 'Удалить локальную копию' : 'Показать сид-фразу'}</button>
+    </form>}
+    {error && <p className="search-error" role="status">{error}</p>}
+  </section>;
+}
+
 function Account({ session, persist, lock, forget }) {
   const { address, pending } = session.data;
   const [profile, setProfile] = useState(null);
   const [profileError, setProfileError] = useState('');
   const [refresh, setRefresh] = useState(0);
-  const [view, setView] = useState(pending ? 'send' : '');
-  const [revealed, setRevealed] = useState(false);
-  const [forgetting, setForgetting] = useState(false);
-  const [forgetError, setForgetError] = useState('');
+  const [view, show] = useState(() => {
+    const action = new URLSearchParams(window.location.search).get('action');
+    return pending ? 'send' : ['send', 'receive', 'profile'].includes(action) ? action : '';
+  });
+  const [hidden, setHidden] = useState(false);
   const [transferBusy, setTransferBusy] = useState(false);
 
   useEffect(() => {
@@ -229,27 +316,16 @@ function Account({ session, persist, lock, forget }) {
     return () => { current = false; };
   }, [address, session.hash, refresh]);
 
-  function show(next) {
-    setView((value) => value === next ? '' : next);
-    setRevealed(false);
-    setForgetting(false);
-  }
-
-  async function confirmForget() {
-    try { await forget(); }
-    catch (cause) { setForgetError(cause.message); }
-  }
-
   return <>
     <section className="wallet-cover" aria-labelledby="wallet-title">
       <div className="wallet-cover-top">
-        <span><img src="/mark.svg" width="30" height="30" alt="" /> Мой кошелёк</span>
-        <button className="button" onClick={lock} disabled={transferBusy}><Icon name="lock" /> Заблокировать</button>
+        <button className="account-name" onClick={() => show('profile')}><Avatar data={session.data} />{session.data.name || 'Мой кошелёк'}</button>
+        <button className="button" aria-label="Заблокировать" onClick={lock} disabled={transferBusy}><Icon name="lock" /><span>Заблокировать</span></button>
       </div>
       <div className="wallet-balance">
-        <div>Доступный баланс</div>
-        <h1 id="wallet-title">{kir(profile?.balance_kir)}</h1>
-        <p>{profile?.value_rub == null ? 'Рублёвая оценка недоступна' : `≈ ${rub(profile.value_rub)}`}</p>
+        <div>Доступный баланс <button className="icon-button" aria-label={hidden ? 'Показать баланс' : 'Скрыть баланс'} onClick={() => setHidden(!hidden)}><Icon name="eye" /></button></div>
+        <h1 id="wallet-title">{hidden ? '•••• KIR' : kir(profile?.balance_kir)}</h1>
+        <p>{hidden ? '•••• ₽' : profile?.value_rub == null ? 'Рублёвая оценка недоступна' : `≈ ${rub(profile.value_rub)}`}</p>
       </div>
       <div className="wallet-cover-bottom">
         <Link className="wallet-address" href={walletHref(address)} title={address}>{shorten(address, 10)}</Link><Copy value={address} label="адрес кошелька" />
@@ -261,32 +337,19 @@ function Account({ session, persist, lock, forget }) {
       <button type="button" aria-pressed={view === 'send'} disabled={transferBusy} onClick={() => show('send')}><span><Icon name="send" /></span>Отправить</button>
       <button type="button" aria-pressed={view === 'receive'} disabled={transferBusy} onClick={() => show('receive')}><span><Icon name="receive" /></span>Получить</button>
       <a href="#wallet-history"><span><Icon name="receipt" /></span>История</a>
-      <button type="button" aria-pressed={view === 'profile'} disabled={transferBusy} onClick={() => show('profile')}><span><Icon name="wallet" /></span>Профиль</button>
+      <button type="button" aria-pressed={view === 'profile'} disabled={transferBusy} onClick={() => show('profile')}><span><Icon name="person" /></span>Профиль</button>
     </div>
-    {view === 'send' && <Transfer session={session} persist={persist} onBusy={setTransferBusy} onSent={() => setRefresh((value) => value + 1)} />}
-    {view === 'receive' && <section className="panel wallet-form">
-      <h2>Получить KIR</h2><p>Отправьте этот адрес тому, кто переводит вам Кирилики</p>
-      <div className="receive-address"><code>{address}</code><Copy value={address} label="адрес" /></div>
-    </section>}
-    {view === 'profile' && <section className="panel wallet-form">
-      <h2>Профиль кошелька</h2><p>Сид-фраза открывает доступ к переводам. Показывайте её только на своём устройстве</p>
-      <div className="wallet-profile-actions">
-        <button className="button" onClick={() => setRevealed((value) => !value)}>{revealed ? 'Скрыть сид-фразу' : 'Показать сид-фразу'}</button>
-        <button className="button" disabled={Boolean(pending)} onClick={() => setForgetting((value) => !value)}>Удалить с устройства</button>
-      </div>
-      {revealed && <Secrets data={session.data} />}
-      {forgetting && <div className="wallet-profile-actions">
-        <p>После удаления для входа понадобятся адрес и сид-фраза</p>
-        <button className="button" onClick={confirmForget}>Удалить локальную копию</button>
-        {forgetError && <span className="search-error" role="status">{forgetError}</span>}
-      </div>}
-    </section>}
+    {view && <Sheet title={{ send: 'Отправить KIR', receive: 'Получить KIR', profile: 'Профиль' }[view]} busy={transferBusy} close={() => show('')}>
+      {view === 'send' && <Transfer session={session} persist={persist} onBusy={setTransferBusy} onSent={() => setRefresh((value) => value + 1)} />}
+      {view === 'receive' && <Receive address={address} />}
+      {view === 'profile' && <Profile {...{ session, persist, lock, forget }} busy={transferBusy} setBusy={setTransferBusy} />}
+    </Sheet>}
     <section className="panel asset-panel">
       <div className="panel-heading"><div><h2>Активы</h2><p>Средства на вашем кошельке</p></div></div>
       <div className="asset">
         <img src="/mark.svg" width="40" height="40" alt="" />
         <div><strong>Кирилик</strong><small>KIR</small></div>
-        <div><strong>{kir(profile?.balance_kir)}</strong><small>{rub(profile?.value_rub)}</small></div>
+        <div><strong>{hidden ? '•••• KIR' : kir(profile?.balance_kir)}</strong><small>{hidden ? '•••• ₽' : rub(profile?.value_rub)}</small></div>
       </div>
     </section>
     <div id="wallet-history">

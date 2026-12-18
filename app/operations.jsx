@@ -19,7 +19,7 @@ export function OperationList({ title, subtitle, address, preview = false }) {
           {address || preview ? <h2 id="operations-title">{title}</h2> : <h1 id="operations-title">{title}</h1>}
           <p>{subtitle}</p>
         </div>
-        {preview && <Link className="button" href="/operations">Все переводы <Icon name="arrow-right" /></Link>}
+        {preview && <Link className="button all-transfers" href="/operations" aria-label="Все переводы">Все <span>переводы</span><Icon name="arrow-right" /></Link>}
       </div>
       {feed.loading && <Message icon="activity" title="Загружаем переводы" />}
       {feed.error && <LoadError retry={feed.retry} />}

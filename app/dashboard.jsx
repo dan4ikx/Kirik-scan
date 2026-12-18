@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import Link from 'next/link';
 import { date, percent, periods, RUB_FRACTION_DIGITS, rub, tickDate } from './ledger';
 import { OperationList } from './operations';
 import { useApi } from './use-api';
@@ -11,13 +12,18 @@ export default function Dashboard() {
   const [period, setPeriod] = useState('7d');
   const history = useApi(`/v1/market/history?period=${period}`);
   const price = market.data?.price_rub;
+  const values = history.data?.points.filter(point => point.price_rub != null);
+  const change = values?.length > 1 && Number(values[0].price_rub) > 0
+    ? (values.at(-1).price_rub / values[0].price_rub - 1) * 100 : null;
 
   return (
     <>
       <div className="market-grid">
         <section className="panel chart-panel" aria-labelledby="chart-title">
           <div className="panel-heading">
-            <div><h2 id="chart-title">История цены</h2><p>Расчётный курс Кирилика к рублю</p></div>
+            <div><h2 id="chart-title"><img src="/mark.svg" alt="" width="26" height="26" /> Кирилик <span>KIR / RUB</span></h2>
+              <div className="rate">{rub(price)} {change != null && <small className={change < 0 ? 'negative' : ''}>{change > 0 ? '+' : ''}{change.toFixed(2).replace('.', ',')} %</small>}</div>
+            </div>
             <div className="segmented" role="group" aria-label="Период графика">
               {Object.entries(periods).map(([key, label]) =>
                 <button type="button" key={key} aria-pressed={period === key} onClick={() => setPeriod(key)}>{label}</button>)}
@@ -33,17 +39,16 @@ export default function Dashboard() {
             <span>{history.data ? `Срез: ${date(history.data.as_of)}` : 'Время: UTC'}</span>
           </div>
         </section>
-        <section className="panel metrics" aria-labelledby="market-title">
-          <div className="panel-heading"><div><h2 id="market-title">Курс и комиссия</h2><p>Данные журнала</p></div></div>
-          <div className="metric">
-            <span className="icon-tile"><Icon name="ruble" /></span>
-            <div><span>Цена 1 KIR</span><strong>{rub(price)}</strong>
-              <small>{price != null ? 'Расчётная цена' : market.data ? 'Цена ещё не рассчитана' : 'Расчётная цена'}</small></div>
+        <section className="panel shortcuts">
+          <div className="panel-heading"><h2>Мой кошелёк</h2><Link href="/my-wallet" aria-label="Открыть кошелёк"><Icon name="external" /></Link></div>
+          <div className="wallet-actions">
+            <Link href="/my-wallet?action=send"><span><Icon name="send" /></span>Отправить</Link>
+            <Link href="/my-wallet?action=receive"><span><Icon name="receive" /></span>Получить</Link>
+            <Link href="/my-wallet?action=profile"><span><Icon name="person" /></span>Профиль</Link>
           </div>
           <div className="metric">
             <span className="icon-tile"><Icon name="percent" /></span>
-            <div><span>Комиссия за перевод</span><strong>{percent(market.data?.fee_percent)}</strong>
-              <small>Эта доля суммы сжигается</small></div>
+            <div>Комиссия за перевод<small>Сжигается при переводе</small></div><strong>{percent(market.data?.fee_percent)}</strong>
           </div>
           {market.error && <div className="metric-notice" role="status">Данные недоступны <button className="text-link" onClick={market.retry}>Повторить</button></div>}
         </section>
@@ -108,6 +113,7 @@ function PriceChart({ data }) {
           onFocus={() => { if (last) setActive(last.index); }} onBlur={() => setActive(null)}>
           {!first && <Message icon="trend" title="История цены пока пуста">График появится после расчёта первой цены</Message>}
           {first && <>
+            {known.length === 1 && <span className="price-guide" style={{ top: `${y(first.value)}%` }} />}
             <svg className="curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               <defs><linearGradient id={id} x2="0" y2="1" gradientUnits="objectBoundingBox">
                 <stop stopColor="var(--accent)" stopOpacity=".19" /><stop offset="1" stopColor="var(--accent)" stopOpacity=".01" />

@@ -9,7 +9,7 @@ export const metadata = {
   icons: { icon: '/mark.svg' },
 };
 
-export const viewport = { themeColor: '#f7f7fa' };
+export const viewport = { themeColor: '#080909', viewportFit: 'cover', interactiveWidget: 'resizes-content' };
 
 export default function Layout({ children }) {
   return (

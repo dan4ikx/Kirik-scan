@@ -1,8 +1,21 @@
 const { spawnSync } = require('node:child_process');
-const { existsSync } = require('node:fs');
+const { readFileSync, statSync } = require('node:fs');
 const { createServer } = require('node:http');
 const { join } = require('node:path');
 const next = require('next');
+
+function hasProductionBuild() {
+  try {
+    const manifest = JSON.parse(readFileSync(join(__dirname, '.next', 'required-server-files.json'), 'utf8'));
+    return Array.isArray(manifest.files) && manifest.files.length > 0 && manifest.files.every((file) => {
+      const info = statSync(join(__dirname, file), { throwIfNoEntry: false });
+      return info?.isFile() && info.size > 0;
+    });
+  } catch (error) {
+    if (error.code === 'ENOENT' || error instanceof SyntaxError) return false;
+    throw error;
+  }
+}
 
 async function start() {
   const dev = process.argv.includes('--dev');
@@ -12,13 +25,13 @@ async function start() {
     throw new Error('PORT должен быть целым числом от 1 до 65535');
   }
 
-  if (!dev && !existsSync(join(__dirname, '.next', 'BUILD_ID'))) {
-    console.log('Production-сборка не найдена. Собираем KirikScan…');
+  if (!dev && !hasProductionBuild()) {
+    console.log('Production-сборка отсутствует или неполная. Собираем KirikScan…');
     const build = spawnSync(process.execPath, [require.resolve('next/dist/bin/next'), 'build'], {
       cwd: __dirname, stdio: 'inherit',
     });
     if (build.error) throw build.error;
-    if (build.status !== 0) throw new Error('Не удалось собрать KirikScan');
+    if (build.status !== 0 || !hasProductionBuild()) throw new Error('Не удалось собрать KirikScan');
   }
 
   const app = next({ dev, dir: __dirname, hostname, port });

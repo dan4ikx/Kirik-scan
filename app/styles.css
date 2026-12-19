@@ -164,7 +164,25 @@ dd { display:flex; gap:10px; justify-content:space-between }
 .wallet-address:hover { color:var(--accent) }
 .pending-label { color:var(--accent) }
 .asset { padding:0 var(--pad) var(--pad); font-size:16px }
-.asset div:last-child { margin-left:auto; text-align:right }
+  .asset div:last-child { margin-left:auto; text-align:right }
+  .stars-asset { border-top:1px solid var(--line); padding-top:var(--pad) }
+  .stars-asset svg,.star-market svg { flex:none }
+  .star-market header,.trade-line { display:flex; gap:12px; align-items:center }
+  .star-market header { margin-right:26px }
+  .star-market small { display:block; font-size:13px; color:var(--muted) }
+  .star-market .segmented button { flex:1; min-height:38px; font-size:15px }
+  .star-market .segmented [aria-pressed=true]:first-child { background:var(--accent) }
+  .star-market .segmented [aria-pressed=true]:last-child { background:#ffc342 }
+  .star-market .field,.star-market h3 { margin:20px 0 8px }
+  .star-market .field input { font-size:24px; font-weight:750 }
+  .star-market > .primary,.star-market > .button { width:100%; min-height:46px; margin-top:14px }
+  .star-market p { font-size:13px; margin-top:12px }
+  .star-quote { padding:16px; margin-top:18px; background:var(--bg); border-radius:16px; display:grid; gap:10px }
+  .trade-line { justify-content:space-between; color:var(--muted); overflow-wrap:anywhere }
+  .trade-line strong { color:var(--ink); text-align:right }
+  .star-quote .trade-line:last-child { border-top:1px solid var(--line); padding-top:12px; color:var(--ink); font-size:16px }
+  .star-history .trade-line { border-top:1px solid var(--line); padding:12px 0; color:var(--ink) }
+  .star-history small { font-size:12px; margin-top:3px }
 .wallet-form { padding:32px }
 main > .wallet-form { width:min(100%,540px); margin:20px auto }
 .wallet-form > .icon-tile { width:52px; height:52px; margin-bottom:20px }

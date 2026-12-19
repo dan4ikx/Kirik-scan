@@ -5,6 +5,8 @@ const paths = [
   '/v1/market',
   '/v1/market/history',
   '/v1/market/quote',
+  '/v1/stars/market',
+  '/v1/stars/quote',
   '/v1/wallets/:address(\\d{128})',
   '/v1/operations',
   '/v1/operations/:id(\\d{1,19})',

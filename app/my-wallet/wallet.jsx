@@ -7,6 +7,7 @@ import { OperationList } from '../operations';
 import { Copy, Icon, Message } from '../ui';
 import { newVault, normalizeSeed, openVault, readVault, removeVault, saveVault, seedHash, walletApi } from './vault';
 import Transfer from './transfer';
+import { StarsAsset, Exchange, useMarket } from './stars';
 import { Receive } from './qr';
 
 export default function Wallet() {
@@ -284,7 +285,7 @@ function Profile({ session, persist, forget, lock, busy, setBusy }) {
     {task === 'secrets' && <Secrets data={data} />}
     {task !== 'verify' && <>
       <button className="setting" disabled={busy} onClick={lock}><Icon name="lock" />Заблокировать кошелёк</button>
-      <button className="setting danger" disabled={busy || Boolean(data.pending)} onClick={() => select('remove')}><Icon name="close" />Удалить с устройства</button>
+      <button className="setting danger" disabled={busy || Boolean(data.pending || data.pendingTrade)} onClick={() => select('remove')}><Icon name="close" />Удалить с устройства</button>
     </>}
     {(task === 'verify' || task === 'remove') && <form onSubmit={submit}>
       <p>{task === 'remove' ? 'Локальная копия будет удалена. Для восстановления понадобятся адрес и сид-фраза.' : 'Никому не сообщайте сид-фразу. Она даёт полный доступ к кошельку.'}</p>
@@ -302,19 +303,28 @@ function Account({ session, persist, lock, forget }) {
   const [refresh, setRefresh] = useState(0);
   const [view, show] = useState(() => {
     const action = new URLSearchParams(window.location.search).get('action');
-    return pending ? 'send' : ['send', 'receive', 'profile'].includes(action) ? action : '';
+    return session.data.pendingTrade ? 'exchange' : pending ? 'send' : ['send', 'receive', 'profile', 'exchange'].includes(action) ? action : '';
   });
   const [hidden, setHidden] = useState(false);
   const [transferBusy, setTransferBusy] = useState(false);
+  const market = useMarket();
+  const trading = view === 'exchange';
 
   useEffect(() => {
     let current = true;
-    walletApi('profile', { address, hash: session.hash }).then(
+    let loading = false;
+    function load() {
+      if (loading) return;
+      loading = true;
+      walletApi('profile', { address, hash: session.hash }).then(
       (data) => { if (current) { setProfile(data); setProfileError(''); } },
       (cause) => { if (current) setProfileError(cause.message); },
-    );
-    return () => { current = false; };
-  }, [address, session.hash, refresh]);
+      ).finally(() => { loading = false; });
+    }
+    load();
+    const timer = trading && setInterval(load, 5000);
+    return () => { current = false; clearInterval(timer); };
+  }, [address, session.hash, refresh, trading]);
 
   return <>
     <section className="wallet-cover" aria-labelledby="wallet-title">
@@ -339,18 +349,23 @@ function Account({ session, persist, lock, forget }) {
       <a href="#wallet-history"><span><Icon name="receipt" /></span>История</a>
       <button type="button" aria-pressed={view === 'profile'} disabled={transferBusy} onClick={() => show('profile')}><span><Icon name="person" /></span>Профиль</button>
     </div>
-    {view && <Sheet title={{ send: 'Отправить KIR', receive: 'Получить KIR', profile: 'Профиль' }[view]} busy={transferBusy} close={() => show('')}>
+    {view && <Sheet title={{ exchange: 'Биржа Stars', send: 'Отправить KIR', receive: 'Получить KIR', profile: 'Профиль' }[view]} busy={transferBusy} close={() => show('')}>
+      {trading && <Exchange {...{ session, persist, market, hidden, refresh }} profile={profileError ? null : profile}
+        busy={transferBusy} setBusy={setTransferBusy} onTrade={() => setRefresh(value => value + 1)} />}
       {view === 'send' && <Transfer session={session} persist={persist} onBusy={setTransferBusy} onSent={() => setRefresh((value) => value + 1)} />}
       {view === 'receive' && <Receive address={address} />}
       {view === 'profile' && <Profile {...{ session, persist, lock, forget }} busy={transferBusy} setBusy={setTransferBusy} />}
     </Sheet>}
     <section className="panel asset-panel">
-      <div className="panel-heading"><div><h2>Активы</h2><p>Средства на вашем кошельке</p></div></div>
+      <div className="panel-heading"><div><h2>Активы</h2><p>Средства на вашем кошельке</p></div>
+        <button className="primary" onClick={() => show('exchange')}>{session.data.pendingTrade ? 'Проверить обмен' : 'Биржа Stars'}<Icon name="arrow-right" /></button>
+      </div>
       <div className="asset">
         <img src="/mark.svg" width="40" height="40" alt="" />
         <div><strong>Кирилик</strong><small>KIR</small></div>
         <div><strong>{hidden ? '•••• KIR' : kir(profile?.balance_kir)}</strong><small>{hidden ? '•••• ₽' : rub(profile?.value_rub)}</small></div>
       </div>
+      <StarsAsset {...{ profile, hidden, market }} />
     </section>
     <div id="wallet-history">
       <OperationList key={refresh} title="История переводов" subtitle="Входящие и исходящие переводы" address={address} />

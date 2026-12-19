@@ -70,9 +70,10 @@ export async function walletApi(action, { address, hash, pending } = {}) {
     headers.set('Content-Type', 'application/json');
   }
   const response = await fetch(`/api/wallet/${action}`, {
-    method: action === 'profile' ? 'GET' : 'POST', headers, cache: 'no-store',
+    method: ['profile', 'activity'].includes(action) ? 'GET' : 'POST', headers, cache: 'no-store',
     signal: AbortSignal.timeout(15000),
-    body: pending ? JSON.stringify({ recipient: pending.recipient, amount_kir: pending.amount }) : undefined,
+    body: pending ? JSON.stringify(action === 'exchange' ? pending.order :
+      { recipient: pending.recipient, amount_kir: pending.amount }) : undefined,
   });
   const data = await response.json();
   if (!response.ok) throw Object.assign(new Error(data.error?.message ?? 'Сервис кошелька временно недоступен'), {

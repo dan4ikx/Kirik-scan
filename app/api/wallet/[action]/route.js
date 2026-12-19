@@ -3,6 +3,8 @@ const routes = {
   create: { method: 'POST', path: '/v1/wallets' },
   profile: { method: 'GET', path: '/v1/auth/me' },
   transfer: { method: 'POST', path: '/v1/transfers' },
+  exchange: { method: 'POST', path: '/v1/stars/exchange' },
+  activity: { method: 'GET', path: '/v1/stars/activity?limit=5' },
 };
 
 const responseHeaders = { 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' };
@@ -31,6 +33,18 @@ async function forward(request, { params }) {
   }
 
   let body;
+  if (action === 'exchange') {
+    const order = await request.json().catch(() => null);
+    const { direction, amount_stars } = order ?? {};
+    const field = direction === 'buy' ? 'max_debit_kir' : 'min_credit_kir';
+    if (!['buy', 'sell'].includes(direction) ||
+        typeof amount_stars !== 'string' || !/^\d{1,17}(\.\d{1,2})?$/.test(amount_stars) ||
+        typeof order[field] !== 'string' || !/^\d{1,20}(\.\d{1,8})?$/.test(order[field])) {
+      return failure(422, 'invalid_exchange', 'Проверьте параметры обмена');
+    }
+    body = JSON.stringify({ direction, amount_stars, [field]: order[field] });
+    headers.set('Content-Type', 'application/json');
+  }
   if (action === 'transfer') {
     try {
       const { recipient, amount_kir } = await request.json();
